@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ProductImage } from "@/components/ui/ProductImage";
+import { visitorProductDescription } from "@/lib/catalog-filters";
 
 function ProductCardComponent({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -87,11 +88,13 @@ function ProductCardComponent({ product }: { product: Product }) {
       </Link>
 
       <div className="p-3 sm:p-5 flex flex-col flex-1">
-        <div className="flex items-center gap-1 mb-1.5 sm:mb-2 text-amber-400">
-          <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
-          <span className="text-xs sm:text-sm font-medium text-foreground">{product.rating.toFixed(1)}</span>
-          <span className="text-[11px] sm:text-xs text-muted-foreground">({product.reviewCount})</span>
-        </div>
+        {product.reviewCount > 0 ? (
+          <div className="flex items-center gap-1 mb-1.5 sm:mb-2 text-amber-400">
+            <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
+            <span className="text-xs sm:text-sm font-medium text-foreground">{product.rating.toFixed(1)}</span>
+            <span className="text-[11px] sm:text-xs text-muted-foreground">({product.reviewCount})</span>
+          </div>
+        ) : null}
 
         <Link href={`/products/${product.id}`}>
           <h3 className="font-display font-semibold text-sm sm:text-lg text-foreground hover:text-primary transition-colors line-clamp-2">
@@ -99,7 +102,10 @@ function ProductCardComponent({ product }: { product: Product }) {
           </h3>
         </Link>
 
-        <p className="text-xs sm:text-sm text-muted-foreground mt-1 mb-2 sm:mb-4">{product.category}</p>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-1 line-clamp-2">
+          {visitorProductDescription(product)}
+        </p>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-1 mb-2 sm:mb-4 capitalize">{product.category}</p>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-3 sm:pt-4 border-t border-border/50">
           <div className="flex flex-col min-w-0">

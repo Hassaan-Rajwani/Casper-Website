@@ -38,6 +38,10 @@ export function ProductImage({
 }: ProductImageProps) {
   const fitClass = fit === "cover" ? "object-cover" : "object-contain";
 
+  if (!src) {
+    return <div className={cn("absolute inset-0 bg-muted/40", className)} aria-hidden="true" />;
+  }
+
   if (!canOptimizeRemoteImage(src)) {
     return (
       <img

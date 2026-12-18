@@ -20,7 +20,7 @@ function getStatusUpdateCopy(status: Order["status"]) {
     case "confirmed":
       return {
         subject: "Your Casper order is confirmed",
-        headline: "Good news — your order is confirmed!",
+        headline: "Good news, your order is confirmed!",
         body: "We are preparing your items and will update you when your order is on the way.",
       };
     case "delivered":
@@ -54,7 +54,7 @@ function formatOrderItems(order: Order) {
   return order.items
     .map(
       (item) =>
-        `${item.productName} x${item.quantity} — Rs. ${(item.price * item.quantity).toFixed(0)}`,
+        `${item.productName} x${item.quantity}: Rs. ${(item.price * item.quantity).toFixed(0)}`,
     )
     .join("\n");
 }

@@ -192,7 +192,7 @@ function AdminLogin({
 
 const emptyForm = {
   name: "", description: "", price: "", originalPrice: "", imageUrl: "",
-  category: "facial", stock: "100", rating: "4.5", reviewCount: "0",
+  category: "tissue", stock: "100", rating: "0", reviewCount: "0",
   isNew: false, isBestseller: false,
 };
 
@@ -1565,7 +1565,7 @@ export default function Admin() {
                           <div>
                             <p className="text-sm font-semibold text-foreground">Upload or paste image</p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                              Paste an https:// image link, or upload — we compress it for Firestore (no Storage bucket).
+                              Paste an image link, or upload a photo from your device.
                             </p>
                           </div>
                           {form.imageUrl ? (

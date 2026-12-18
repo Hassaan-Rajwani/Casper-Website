@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Search, SlidersHorizontal } from "lucide-react";
-import { useListProducts, useListCategories } from "@/lib/firebase-hooks";
+import { useListProducts, useListCategories, type Category, type Product } from "@/lib/firebase-hooks";
+import { resolveCatalogCategory } from "@/lib/catalog-filters";
 import { ProductCard } from "@/components/ui/ProductCard";
 import {
   Select,
@@ -23,48 +24,69 @@ type SortOption =
   | "name-a-z"
   | "newest";
 
-export default function Products() {
+export default function Products({
+  initialProducts,
+  initialCategories,
+  initialCategory = "",
+  initialSearch = "",
+  initialSort = "featured",
+}: {
+  initialProducts?: Product[];
+  initialCategories?: Category[];
+  initialCategory?: string;
+  initialSearch?: string;
+  initialSort?: string;
+}) {
   const searchParams = useSearchParams();
   const params = useMemo(
     () => new URLSearchParams(searchParams?.toString() ?? ""),
     [searchParams],
   );
-  const initialCategory = params.get("category") || "";
-  const initialSearch = params.get("search") || "";
-  const initialSort = (params.get("sort") as SortOption | null) || "featured";
+  const categoryFromUrl = params.get("category") ?? initialCategory;
+  const searchFromUrl = params.get("search") ?? initialSearch;
+  const sortFromUrl = (params.get("sort") as SortOption | null) || (initialSort as SortOption) || "featured";
 
   const [category, setCategory] = useState(initialCategory);
   const [searchTerm, setSearchTerm] = useState(initialSearch);
-  const [sortBy, setSortBy] = useState<SortOption>(initialSort);
+  const [sortBy, setSortBy] = useState<SortOption>(
+    ([
+      "featured",
+      "price-low-high",
+      "price-high-low",
+      "rating-high-low",
+      "name-a-z",
+      "newest",
+    ] as const).includes(initialSort as SortOption)
+      ? (initialSort as SortOption)
+      : "featured",
+  );
 
   useEffect(() => {
-    setCategory(initialCategory);
-    setSearchTerm(initialSearch);
-    setSortBy(initialSort);
-  }, [initialCategory, initialSearch, initialSort]);
+    setCategory(categoryFromUrl);
+    setSearchTerm(searchFromUrl);
+    setSortBy(sortFromUrl);
+  }, [categoryFromUrl, searchFromUrl, sortFromUrl]);
 
-  const { data: allProducts = [], isPending: loadingProducts } = useListProducts();
+  const { data: allProducts = [], isPending: loadingProducts } = useListProducts(undefined, initialProducts);
 
-  const { data: categories } = useListCategories();
+  const { data: categories } = useListCategories(initialCategories);
 
-  const availableCategoryIds = useMemo(() => {
-    const categoryIds = new Set((categories ?? []).map((cat) => cat.id));
-    for (const product of allProducts) {
-      if (product.category) {
-        categoryIds.add(product.category);
-      }
-    }
-    return categoryIds;
-  }, [allProducts, categories]);
-
-  const effectiveCategory =
-    category && availableCategoryIds.size > 0 && !availableCategoryIds.has(category) ? "" : category;
+  const categoryResolution = useMemo(
+    () => resolveCatalogCategory(category, categories ?? [], allProducts),
+    [allProducts, categories, category],
+  );
 
   const products = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
+    const allowedIds =
+      categoryResolution.status === "products" ? new Set(categoryResolution.productIds) : null;
 
     const filteredProducts = allProducts.filter((product) => {
-      if (effectiveCategory && product.category !== effectiveCategory) {
+      if (categoryResolution.status === "category" && product.category !== categoryResolution.categoryId) {
+        return false;
+      }
+
+      if (allowedIds && !allowedIds.has(product.id)) {
         return false;
       }
 
@@ -102,7 +124,7 @@ export default function Products() {
           );
       }
     });
-  }, [allProducts, effectiveCategory, searchTerm, sortBy]);
+  }, [allProducts, categoryResolution, searchTerm, sortBy]);
 
   const handleCategorySelect = (id: string) => {
     setCategory(category === id ? "" : id);
@@ -126,7 +148,7 @@ export default function Products() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   type="text"
-                  placeholder="Find tissues..."
+                  placeholder="Search products..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/50 border border-border focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-sm"
@@ -139,7 +161,7 @@ export default function Products() {
               <div className="flex flex-col gap-2">
                 <button
                   onClick={() => setCategory("")}
-                  className={`text-left px-4 py-2.5 rounded-lg text-sm transition-colors ${!effectiveCategory ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:bg-muted"}`}
+                  className={`text-left px-4 py-2.5 rounded-lg text-sm transition-colors ${categoryResolution.status === "all" ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:bg-muted"}`}
                 >
                   All Products
                 </button>
@@ -147,7 +169,7 @@ export default function Products() {
                   <button
                     key={cat.id}
                     onClick={() => handleCategorySelect(cat.id)}
-                    className={`text-left px-4 py-2.5 rounded-lg text-sm transition-colors ${effectiveCategory === cat.id ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:bg-muted"}`}
+                    className={`text-left px-4 py-2.5 rounded-lg text-sm transition-colors ${categoryResolution.status === "category" && categoryResolution.categoryId === cat.id ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:bg-muted"}`}
                   >
                     {cat.name}
                   </button>
@@ -170,7 +192,7 @@ export default function Products() {
         <main className="flex-1">
           <div className="flex items-center justify-between mb-8">
             <h1 className="text-3xl font-display font-bold text-foreground">
-              {effectiveCategory ? categories?.find(c => c.id === effectiveCategory)?.name || 'Products' : 'All Products'}
+              {categoryResolution.label}
             </h1>
             <div className="flex items-center gap-3">
               <div className="min-w-[190px]">
@@ -194,7 +216,7 @@ export default function Products() {
             </div>
           </div>
 
-          {category && effectiveCategory !== category ? (
+          {categoryResolution.status === "unavailable" ? (
             <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               The selected category is unavailable, so all products are being displayed instead.
             </div>

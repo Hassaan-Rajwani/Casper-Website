@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useParams } from "next/navigation";
+import Link from "next/link";
+import { notFound, useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Star, Truck, Shield, Minus, Plus, ShoppingCart, ShieldCheck } from "lucide-react";
 import {
@@ -12,16 +13,19 @@ import {
   getGetCartQueryKey,
   getProductReviewsQueryKey,
   getDefaultOrderContact,
+  type Product,
 } from "@/lib/firebase-hooks";
+import { visitorProductDescription } from "@/lib/catalog-filters";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { ProductImage } from "@/components/ui/ProductImage";
 import { Spinner } from "@/components/ui/spinner";
 
-export default function ProductDetail() {
+export default function ProductDetail({ initialProduct }: { initialProduct?: Product }) {
   const params = useParams<{ id: string }>();
-  const productId = Number(params?.id) || 0;
+  const productId = initialProduct?.id || Number(params?.id) || 0;
 
-  const { data: product, isPending, isFetching } = useGetProduct(productId);
+  const { data: loadedProduct, isPending, isFetching } = useGetProduct(productId, initialProduct);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState("description");
   const [isAdding, setIsAdding] = useState(false);
@@ -82,10 +86,16 @@ export default function ProductDetail() {
     });
   };
 
-  const displayRating = reviews.length > 0
-    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
-    : product?.rating ?? 0;
-  const displayReviewCount = reviews.length > 0 ? reviews.length : product?.reviewCount ?? 0;
+  const product = loadedProduct ?? initialProduct ?? null;
+  const liveReviewCount = reviews.length;
+  const storedReviewCount = product?.reviewCount ?? 0;
+  const displayReviewCount = liveReviewCount > 0 ? liveReviewCount : storedReviewCount;
+  const displayRating = liveReviewCount > 0
+    ? reviews.reduce((sum, review) => sum + review.rating, 0) / liveReviewCount
+    : storedReviewCount > 0
+      ? product?.rating ?? 0
+      : 0;
+  const showRating = displayReviewCount > 0;
   const addToCartMutation = useAddToCart({
     mutation: {
       onSuccess: (nextCart) => {
@@ -103,7 +113,11 @@ export default function ProductDetail() {
     }
   });
 
-  if (!product && isPending) {
+  if (!product) {
+    if (!isPending) {
+      notFound();
+    }
+
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid gap-12 lg:grid-cols-2 animate-pulse">
@@ -120,9 +134,22 @@ export default function ProductDetail() {
     );
   }
 
-  if (!product) {
-    return <div className="max-w-7xl mx-auto px-4 py-20 text-center text-xl text-muted-foreground">Product not found.</div>;
-  }
+  const summary = visitorProductDescription(product);
+  const specificationRows = product.category === "cosmetics"
+    ? [
+        ["Brand", "Casper"],
+        ["Category", "Cosmetics"],
+        ["Delivery", "Nationwide across Pakistan"],
+        ["Payment", "Cash on Delivery"],
+      ]
+    : [
+        ["Material", "100% Virgin Wood Pulp"],
+        ["Ply", "3-Ply"],
+        ["Scent", "Unscented"],
+        ["Category", product.category ? product.category.charAt(0).toUpperCase() + product.category.slice(1) : "Tissue"],
+        ["Delivery", "Nationwide across Pakistan"],
+        ["Payment", "Cash on Delivery"],
+      ];
 
   const handleAddToCart = () => {
     if (isAdding || product.stock === 0) {
@@ -154,6 +181,13 @@ export default function ProductDetail() {
       exit={{ opacity: 0 }}
       className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10"
     >
+      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
+        <Link href="/" className="hover:text-primary">Home</Link>
+        <span className="px-2">/</span>
+        <Link href="/products" className="hover:text-primary">Products</Link>
+        <span className="px-2">/</span>
+        <span className="text-foreground">{product.name}</span>
+      </nav>
       <div className="flex flex-col lg:flex-row gap-12">
         {/* Images */}
         <div className="w-full lg:w-1/2">
@@ -163,11 +197,9 @@ export default function ProductDetail() {
                 NEW
               </span>
             )}
-            <img
-              src={product.imageUrl}
-              alt={product.name}
-              className="w-full h-full object-contain object-center"
-            />
+            <div className="relative h-full w-full">
+              <ProductImage src={product.imageUrl} alt={product.name} fit="contain" priority />
+            </div>
           </div>
         </div>
 
@@ -178,11 +210,13 @@ export default function ProductDetail() {
               {product.category}
             </span>
             {isFetching ? <Spinner className="w-4 h-4 text-muted-foreground ml-auto" /> : null}
-            <div className="flex items-center gap-1 text-amber-400 ml-2">
-              <Star className="w-4 h-4 fill-current" />
-              <span className="text-sm font-medium text-foreground">{displayRating.toFixed(1)}</span>
-              <span className="text-sm text-muted-foreground underline decoration-dotted">({displayReviewCount} reviews)</span>
-            </div>
+            {showRating ? (
+              <div className="flex items-center gap-1 text-amber-400 ml-2">
+                <Star className="w-4 h-4 fill-current" />
+                <span className="text-sm font-medium text-foreground">{displayRating.toFixed(1)}</span>
+                <span className="text-sm text-muted-foreground underline decoration-dotted">({displayReviewCount} reviews)</span>
+              </div>
+            ) : null}
           </div>
 
           <h1 className="text-4xl md:text-5xl font-display font-bold text-foreground leading-tight mb-4">
@@ -206,7 +240,7 @@ export default function ProductDetail() {
           </div>
 
           <p className="text-lg text-muted-foreground leading-relaxed mb-8">
-            {product.description}
+            {summary}
           </p>
 
           <div className="mb-8">
@@ -275,31 +309,37 @@ export default function ProductDetail() {
         <div className="py-8 prose max-w-none text-muted-foreground">
           {activeTab === 'description' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <p>{product.description}</p>
-              <p className="mt-4">Casper tissues are designed to provide the ultimate comfort for your everyday needs. Crafted from 100% virgin pulp, our products are thick, highly absorbent, and exceptionally soft against the skin.</p>
+              <p>{summary}</p>
             </motion.div>
           )}
           {activeTab === 'specifications' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <ul className="space-y-3 list-none pl-0">
-                <li className="flex border-b border-border/50 pb-3"><span className="w-48 font-medium text-foreground">Material</span> <span>100% Virgin Wood Pulp</span></li>
-                <li className="flex border-b border-border/50 pb-3"><span className="w-48 font-medium text-foreground">Ply</span> <span>3-Ply</span></li>
-                <li className="flex border-b border-border/50 pb-3"><span className="w-48 font-medium text-foreground">Scent</span> <span>Unscented / Hypoallergenic</span></li>
-                <li className="flex pb-3"><span className="w-48 font-medium text-foreground">Category</span> <span className="capitalize">{product.category}</span></li>
+                {specificationRows.map(([label, value], index) => (
+                  <li
+                    key={label}
+                    className={`flex pb-3 ${index < specificationRows.length - 1 ? "border-b border-border/50" : ""}`}
+                  >
+                    <span className="w-48 font-medium text-foreground">{label}</span>
+                    <span>{value}</span>
+                  </li>
+                ))}
               </ul>
             </motion.div>
           )}
           {activeTab === 'reviews' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <div className="flex items-center gap-4 mb-8">
-                <div className="text-5xl font-display font-bold text-foreground">{displayRating.toFixed(1)}</div>
-                <div>
-                  <div className="flex text-amber-400 mb-1">
-                    {[...Array(5)].map((_, i) => <Star key={i} className={`w-5 h-5 ${i < Math.round(displayRating) ? 'fill-current' : 'fill-muted text-muted'}`} />)}
+              {showRating ? (
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="text-5xl font-display font-bold text-foreground">{displayRating.toFixed(1)}</div>
+                  <div>
+                    <div className="flex text-amber-400 mb-1">
+                      {[...Array(5)].map((_, i) => <Star key={i} className={`w-5 h-5 ${i < Math.round(displayRating) ? 'fill-current' : 'fill-muted text-muted'}`} />)}
+                    </div>
+                    <div className="text-sm text-muted-foreground">Based on {displayReviewCount} reviews</div>
                   </div>
-                  <div className="text-sm text-muted-foreground">Based on {displayReviewCount} reviews</div>
                 </div>
-              </div>
+              ) : null}
 
               {isLoadingReviews ? (
                 <div className="flex items-center gap-3 text-muted-foreground py-4">
@@ -343,7 +383,7 @@ export default function ProductDetail() {
                       value={reviewOrderNumber}
                       onChange={(event) => setReviewOrderNumber(event.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl bg-background border border-border focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-sm"
-                      placeholder="ST-ABC123-XY9Z"
+                      placeholder="Your order ID"
                       disabled={createReviewMutation.isPending}
                     />
                   </div>

@@ -2,7 +2,7 @@
 
 ## Overview
 
-npm workspace monorepo using TypeScript. Tissue paper ecommerce website "SoftTouch".
+npm workspace monorepo using TypeScript. Tissue paper ecommerce website "Casper".
 
 ## Stack
 
@@ -15,7 +15,7 @@ npm workspace monorepo using TypeScript. Tissue paper ecommerce website "SoftTou
 
 ## Artifacts
 
-### `tissue-shop` - SoftTouch Ecommerce Website
+### `tissue-shop` - Casper Ecommerce Website
 - Tissue paper selling website for Pakistani market
 - Pages: Home, Products, Product Detail, Cart, Checkout, Order Confirmation
 - Preview path: `/`
@@ -43,5 +43,5 @@ Every package extends `tsconfig.base.json` which sets `composite: true`.
 
 ## Root Scripts
 
-- `npm run build` — runs `typecheck` first, then recursively runs `build` in active frontend workspaces
-- `npm run typecheck` — recursively runs `typecheck` in active frontend workspaces
+- `npm run build`: runs `typecheck` first, then recursively runs `build` in active frontend workspaces
+- `npm run typecheck`: recursively runs `typecheck` in active frontend workspaces
