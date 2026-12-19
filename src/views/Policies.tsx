@@ -42,6 +42,7 @@ const policySections = [
       "Orders are usually confirmed within business hours from Monday to Saturday, 9:00 AM to 6:00 PM.",
       "Standard delivery time is 2 to 5 business days for major cities and 3 to 7 business days for other locations.",
       "Shipping charges, if applicable, are shown at checkout before order confirmation.",
+      "Cash on Delivery is available on orders delivered across Pakistan.",
       "Delivery delays caused by weather, strikes, remote-location routing, or public holidays may extend the timeline.",
     ],
   },
@@ -117,7 +118,7 @@ export default function Policies() {
             Store Policies & Business Information
           </span>
           <h1 className="mt-5 text-4xl font-display font-bold tracking-tight text-foreground md:text-5xl">
-            Everything customers need before placing an order.
+            Casper policies for orders in Pakistan.
           </h1>
           <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground md:text-lg">
             This page outlines our privacy practices, return and refund process, shipping service details,

@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["firebase-admin", "nodemailer"],
   images: {
     formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
       {
         protocol: "https",
@@ -21,6 +22,19 @@ const nextConfig: NextConfig = {
         hostname: "storage.googleapis.com",
       },
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=2592000, stale-while-revalidate=86400",
+          },
+        ],
+      },
+    ];
   },
 };
 

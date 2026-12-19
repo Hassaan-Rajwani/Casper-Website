@@ -28,9 +28,9 @@ export function Footer() {
               {[
                 { href: "/", label: "Home" },
                 { href: "/products", label: "All Products" },
-                { href: "/policies", label: "Policies & Terms" },
-                { href: "/products?category=facial", label: "Facial Tissue" },
+                { href: "/products?category=tissue", label: "Tissue" },
                 { href: "/products?category=kitchen", label: "Kitchen Roll" },
+                { href: "/products?category=cosmetics", label: "Cosmetics" },
                 { href: "/cart", label: "My Cart" },
               ].map(link => (
                 <li key={link.href}>
@@ -44,7 +44,7 @@ export function Footer() {
 
           {/* Categories */}
           <div>
-            <h3 className="font-semibold text-foreground mb-4">Categories</h3>
+            <h3 className="font-semibold text-foreground mb-4">Policies</h3>
             <ul className="space-y-2">
               {[
                 { href: "/policies#privacy", label: "Privacy Policy" },

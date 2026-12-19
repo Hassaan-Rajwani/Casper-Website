@@ -82,23 +82,38 @@ export function prefetchCatalog(queryClient: ReturnType<typeof useQueryClient>) 
   });
 }
 
-export function useListCategories() {
+export function useListCategories(initialCategories?: Category[]) {
   return useQuery({
     queryKey: queryKeys.categories,
     queryFn: listCategories,
     ...catalogQueryOptions,
+    ...(initialCategories
+      ? {
+          initialData: initialCategories,
+          initialDataUpdatedAt: 0,
+        }
+      : {}),
   });
 }
 
-export function useListProducts(filters?: { category?: string; search?: string }) {
+export function useListProducts(
+  filters?: { category?: string; search?: string },
+  initialProducts?: Product[],
+) {
   return useQuery({
     queryKey: queryKeys.products(filters),
     queryFn: () => listProducts(filters),
     ...catalogQueryOptions,
+    ...(initialProducts
+      ? {
+          initialData: initialProducts,
+          initialDataUpdatedAt: 0,
+        }
+      : {}),
   });
 }
 
-export function useGetProduct(productId: number) {
+export function useGetProduct(productId: number, initialProduct?: Product) {
   const queryClient = useQueryClient();
 
   return useQuery({
@@ -106,7 +121,13 @@ export function useGetProduct(productId: number) {
     queryFn: () => getProduct(productId),
     enabled: productId > 0,
     ...catalogQueryOptions,
-    placeholderData: () => getCachedProductFromList(queryClient, productId),
+    placeholderData: () => initialProduct ?? getCachedProductFromList(queryClient, productId),
+    ...(initialProduct
+      ? {
+          initialData: initialProduct,
+          initialDataUpdatedAt: 0,
+        }
+      : {}),
   });
 }
 

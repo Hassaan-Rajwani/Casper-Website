@@ -38,6 +38,7 @@ export function Navbar() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 group">
             <BrandLogo
+              priority
               className="group-hover:scale-[1.02] transition-transform"
               imageClassName="h-11 sm:h-12"
             />

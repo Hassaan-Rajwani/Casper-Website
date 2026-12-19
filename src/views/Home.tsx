@@ -1,19 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { Leaf, ShieldCheck, Truck, Droplets, ArrowRight, FileText, Phone, MapPin } from "lucide-react";
-import { useListProducts, useListCategories } from "@/lib/firebase-hooks";
+import { useListProducts, useListCategories, type Category, type Product } from "@/lib/firebase-hooks";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
+import { HERO_IMAGE, QUALITY_IMAGE } from "@/lib/site";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 
-export default function Home() {
-  const { data: products } = useListProducts();
-  useListCategories();
+export default function Home({
+  initialProducts,
+  initialCategories,
+}: {
+  initialProducts?: Product[];
+  initialCategories?: Category[];
+}) {
+  const { data: products, isPending } = useListProducts(undefined, initialProducts);
+  useListCategories(initialCategories);
 
   // Mock featured products if API fails or is empty, else take first 4 bestsellers
-  const featuredProducts = products?.filter(p => p.isBestseller).slice(0, 4) || products?.slice(0, 4) || [];
+  const featuredProducts = products?.filter(p => p.isBestseller).slice(0, 8) || products?.slice(0, 8) || [];
 
   return (
     <motion.div
@@ -31,10 +39,12 @@ export default function Home() {
           {/* Desktop hero image: absolute background layer */}
           <div className="hidden md:block absolute inset-0">
             <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-transparent z-10 w-2/3" />
-            <img
-              src="/images/hero-bg.png"
-              className="absolute inset-0 w-full h-full object-contain object-right"
-              alt="Premium Tissue Paper Background"
+            <Image
+              src={HERO_IMAGE.src}
+              alt={HERO_IMAGE.alt}
+              fill
+              sizes="(min-width: 768px) 70vw, 100vw"
+              className="object-contain object-right"
             />
           </div>
 
@@ -45,17 +55,17 @@ export default function Home() {
               transition={{ delay: 0.1, duration: 0.6 }}
             >
               <div className="mb-6 inline-flex rounded-2xl border border-border/60 bg-background/85 p-3 shadow-lg backdrop-blur-sm">
-                <BrandLogo imageClassName="h-14 md:h-16" />
+                <BrandLogo priority imageClassName="h-14 md:h-16" />
               </div>
               <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold tracking-wide mb-6 md:ml-4 md:align-middle">
-                Premium Collection 2025
+                Nationwide delivery in Pakistan
               </span>
               <h1 className="text-5xl md:text-7xl font-display font-extrabold text-foreground leading-[1.1] tracking-tight">
-                Experience the <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-blue-400">Softest</span> Touch.
+                Casper Tissue <br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-blue-400">Pakistan</span>
               </h1>
               <p className="mt-6 text-lg md:text-xl text-muted-foreground leading-relaxed max-w-lg">
-                Elevate your everyday moments with our ultra-soft, 3-ply facial tissues. Crafted for gentle care and ultimate comfort.
+                Soft facial tissue, kitchen rolls, and toilet rolls for homes across Pakistan. Nationwide delivery and Cash on Delivery from Karachi.
               </p>
 
               <div className="mt-10 flex flex-wrap gap-4">
@@ -79,7 +89,7 @@ export default function Home() {
               { icon: Leaf, title: "100% Virgin Pulp", desc: "Made from sustainably sourced materials" },
               { icon: Droplets, title: "Ultra Soft & Thick", desc: "Premium 3-ply thickness for extra care" },
               { icon: ShieldCheck, title: "Hypoallergenic", desc: "Dermatologically tested for sensitive skin" },
-              { icon: Truck, title: "Fast Delivery", desc: "Free shipping on all orders" },
+              { icon: Truck, title: "Pakistan Delivery", desc: "Nationwide shipping and Cash on Delivery" },
             ].map((feature, i) => (
               <motion.div
                 key={i}
@@ -107,7 +117,7 @@ export default function Home() {
         <div className="flex items-end justify-between mb-10">
           <div>
             <h2 className="text-3xl md:text-4xl font-display font-bold text-foreground">Featured Products</h2>
-            <p className="text-muted-foreground mt-2">Discover our most loved tissue collections</p>
+            <p className="text-muted-foreground mt-2">Facial tissue, kitchen rolls, toilet rolls, and everyday care.</p>
           </div>
           <Link href="/products" className="hidden sm:flex items-center gap-2 font-semibold text-primary hover:text-primary/80 transition-colors">
             View All <ArrowRight className="w-4 h-4" />
@@ -118,14 +128,19 @@ export default function Home() {
           {featuredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
-          {featuredProducts.length === 0 && (
+          {featuredProducts.length === 0 && isPending ? (
+            [1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
+              <div key={item} className="bg-muted animate-pulse rounded-2xl aspect-[3/4]" />
+            ))
+          ) : null}
+          {featuredProducts.length === 0 && !isPending ? (
             <div className="col-span-full rounded-2xl border border-dashed border-border bg-muted/30 py-12 text-center">
               <h3 className="text-lg font-semibold text-foreground">No products found.</h3>
               <p className="mt-2 text-sm text-muted-foreground">
                 New products will appear here as soon as they are added to the catalog.
               </p>
             </div>
-          )}
+          ) : null}
         </div>
 
         <div className="mt-8 text-center sm:hidden">
@@ -140,10 +155,12 @@ export default function Home() {
         <div className="rounded-3xl overflow-hidden relative bg-foreground text-background flex flex-col md:flex-row md:items-center">
           {/* Mobile banner image: normal flow, contained aspect ratio */}
           <div className="relative w-full aspect-[16/9] md:hidden">
-            <img
-              src="/images/quality-texture.png"
-              alt="Tissue Texture"
-              className="w-full h-full object-cover object-center"
+            <Image
+              src={QUALITY_IMAGE.src}
+              alt={QUALITY_IMAGE.alt}
+              fill
+              sizes="100vw"
+              className="object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/10 to-transparent" />
           </div>
@@ -163,10 +180,12 @@ export default function Home() {
 
           {/* Desktop banner image: absolute background layer */}
           <div className="hidden md:block md:w-1/2 w-full h-64 md:h-auto absolute right-0 inset-y-0 opacity-40 md:opacity-100 mix-blend-overlay md:mix-blend-normal">
-            <img
-              src="/images/quality-texture.png"
-              alt="Tissue Texture"
-              className="w-full h-full object-cover object-center"
+            <Image
+              src={QUALITY_IMAGE.src}
+              alt=""
+              fill
+              sizes="(min-width: 768px) 50vw, 100vw"
+              className="object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-foreground to-transparent hidden md:block"></div>
           </div>
